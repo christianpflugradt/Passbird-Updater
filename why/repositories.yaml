@@ -2,7 +2,9 @@ repository:
   alias: passbird-updater
   source: github:christianpflugradt/Passbird-Updater
 linked:
-  - alias: passbird
-    source: github:christianpflugradt/Passbird
   - alias: badges-and-stuff
     source: github:christianpflugradt/badges-and-stuff
+  - alias: passbird
+    source: github:christianpflugradt/Passbird
+  - alias: why-spec
+    source: github:why-first/why

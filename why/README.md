@@ -1,6 +1,6 @@
 # Why
 
-This directory holds the Why of Passbird Updater: its requirements, decisions and components. It follows the [Why documentation approach](https://github.com/please-behave/why), whose purpose and principles are not repeated here. New requirements of the owner are recorded here first; code, tests and documentation follow in the same change. The [README](../README.md) is the user documentation: it may repeat what a user needs to install and run the updater, and where it differs from the Why, the Why wins.
+This directory holds the Why of Passbird Updater: its requirements, decisions and components. It follows the [Why documentation approach](https://github.com/why-first/why), whose purpose and principles are not repeated here. New requirements of the owner are recorded here first; code, tests and documentation follow in the same change. The [README](../README.md) is the user documentation: it may repeat what a user needs to install and run the updater, and where it differs from the Why, the Why wins.
 
 ## The product
 
