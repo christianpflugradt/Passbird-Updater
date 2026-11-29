@@ -15,7 +15,7 @@ class PassbirdUpdaterTest {
     @TempDir
     lateinit var directory: Path
 
-    // REQ-0003, REQ-0006
+    // @verifies REQ-0003, REQ-0006
     @Test
     fun `parseProgramOptions keeps previous defaults`() {
         val options = parseProgramOptions(emptyList())
@@ -24,7 +24,7 @@ class PassbirdUpdaterTest {
         assertEquals(ReleaseChannel.STABLE, options.channel)
     }
 
-    // REQ-0003
+    // @verifies REQ-0003
     @Test
     fun `parseProgramOptions accepts channel after versions to keep`() {
         val options = parseProgramOptions(listOf("4", "--channel", "dev"))
@@ -33,7 +33,7 @@ class PassbirdUpdaterTest {
         assertEquals(ReleaseChannel.DEV, options.channel)
     }
 
-    // REQ-0003
+    // @verifies REQ-0003
     @Test
     fun `parseProgramOptions accepts inline channel syntax`() {
         val options = parseProgramOptions(listOf("--channel=dev", "5"))
@@ -42,7 +42,7 @@ class PassbirdUpdaterTest {
         assertEquals(ReleaseChannel.DEV, options.channel)
     }
 
-    // REQ-0003
+    // @verifies REQ-0003
     @Test
     fun `parseProgramOptions rejects unknown channels`() {
         assertFailsWith<IllegalArgumentException> {
@@ -59,7 +59,7 @@ class PassbirdUpdaterTest {
         assertEquals("6.3.0-dev.20260525.1", devVersion.toString())
     }
 
-    // REQ-0002
+    // @verifies REQ-0002
     @Test
     fun `passbird version ordering keeps dev releases above stable releases with the same base version`() {
         val stableVersion = assertNotNull(parsePassbirdVersion("6.3.0"))
@@ -72,7 +72,7 @@ class PassbirdUpdaterTest {
         assertTrue(devVersion < newerStableVersion)
     }
 
-    // REQ-0002
+    // @verifies REQ-0002
     @Test
     fun `parseReleaseOrNull accepts prefixed dev tags`() {
         val release = parseJsonObject(
@@ -96,7 +96,7 @@ class PassbirdUpdaterTest {
         assertEquals("6.3.0-dev.20260525.2", parsedRelease?.version.toString())
     }
 
-    // REQ-0002
+    // @verifies REQ-0002
     @Test
     fun `parseReleaseOrNull accepts stable tags with and without a v prefix`() {
         fun release(tag: String) = parseJsonObject(
@@ -119,7 +119,7 @@ class PassbirdUpdaterTest {
         assertEquals("6.3.0", parseReleaseOrNull(release("6.3.0"))?.version.toString())
     }
 
-    // REQ-0006
+    // @verifies REQ-0006
     @Test
     fun `findLocalJars sorts stable and dev files by release precedence`() {
         Files.createFile(directory.resolve("passbird-6.3.0.jar"))
@@ -140,7 +140,7 @@ class PassbirdUpdaterTest {
         )
     }
 
-    // REQ-0006
+    // @verifies REQ-0006
     @Test
     fun `parseProgramOptions rejects fewer than one version to keep`() {
         assertFailsWith<IllegalArgumentException> { parseProgramOptions(listOf("0")) }
@@ -148,7 +148,7 @@ class PassbirdUpdaterTest {
         assertEquals(1, parseProgramOptions(listOf("1")).versionsToKeep)
     }
 
-    // REQ-0003
+    // @verifies REQ-0003
     @Test
     fun `parseProgramOptions rejects a bare channel and repeated options`() {
         assertFailsWith<IllegalArgumentException> { parseProgramOptions(listOf("dev")) }
@@ -157,7 +157,7 @@ class PassbirdUpdaterTest {
         assertFailsWith<IllegalArgumentException> { parseProgramOptions(listOf("2", "3")) }
     }
 
-    // REQ-0007
+    // @verifies REQ-0007
     @Test
     fun `malformed release asset metadata identifies the field that failed`() {
         val cases = mapOf(
@@ -172,7 +172,7 @@ class PassbirdUpdaterTest {
         }
     }
 
-    // REQ-0001
+    // @verifies REQ-0001
     @Test
     fun `checksums cover the whole download and use the published algorithm`() {
         val jar = Files.writeString(directory.resolve("download.jar"), "Passbird\n".repeat(4096))
@@ -187,7 +187,7 @@ class PassbirdUpdaterTest {
         assertContains(exception.message.orEmpty(), "Unsupported release digest algorithm: sha1")
     }
 
-    // REQ-0001, REQ-0004
+    // @verifies REQ-0001, REQ-0004
     @Test
     fun `activateRelease copies a jar with the expected checksum to passbird jar`() {
         val jar = directory.resolve("passbird-6.4.0.jar").also { Files.writeString(it, "release") }
@@ -198,7 +198,7 @@ class PassbirdUpdaterTest {
         assertEquals("release", Files.readString(directory.resolve("passbird.jar")))
     }
 
-    // REQ-0001
+    // @verifies REQ-0001
     @Test
     fun `activateRelease removes a jar with another checksum and keeps passbird jar`() {
         val current = directory.resolve("passbird.jar").also { Files.writeString(it, "current") }

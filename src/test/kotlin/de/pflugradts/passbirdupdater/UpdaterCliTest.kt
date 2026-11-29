@@ -25,7 +25,7 @@ class UpdaterCliTest {
     private val install get() = Files.createDirectories(directory.resolve("install"))
     private val jar get() = Path.of(System.getProperty("passbird.test.jar"))
 
-    // REQ-0001, REQ-0002, REQ-0004, REQ-0006, REQ-0009, REQ-0010
+    // @verifies REQ-0001, REQ-0002, REQ-0004, REQ-0006, REQ-0009, REQ-0010
     @Test
     fun `default channel installs the verified public release and retains the latest three versions`() {
         fixture("stable.json", release("v6.4.0"))
@@ -50,7 +50,7 @@ class UpdaterCliTest {
         )
     }
 
-    // REQ-0002, REQ-0009
+    // @verifies REQ-0002, REQ-0009
     @Test
     fun `dev channel chooses the highest eligible prerelease even when releases are out of order`() {
         fixture(
@@ -77,7 +77,7 @@ class UpdaterCliTest {
         assertFalse(result.output.contains(UPDATER_URL), result.output)
     }
 
-    // REQ-0002, REQ-0009
+    // @verifies REQ-0002, REQ-0009
     @Test
     fun `dev channel can select a newer stable release when the updater notice is unavailable`() {
         fixture("releases.json", "[${release("v6.5.0")}, ${release("v6.4.0-dev.20260525.1")}]")
@@ -92,7 +92,7 @@ class UpdaterCliTest {
         assertFalse(result.output.contains("A new Passbird Updater version"), result.output)
     }
 
-    // REQ-0004, REQ-0005, REQ-0006
+    // @verifies REQ-0004, REQ-0005, REQ-0006
     @Test
     fun `switching to stable reactivates the cached jar without downloading it again`() {
         fixture("stable.json", release("6.4.0"))
@@ -108,7 +108,7 @@ class UpdaterCliTest {
         assertEquals(setOf("passbird.jar", "passbird-6.4.0.jar", "passbird-6.4.0-dev.20260525.1.jar"), installedFiles())
     }
 
-    // REQ-0001, REQ-0007
+    // @verifies REQ-0001, REQ-0007
     @Test
     fun `checksum failure removes the download and leaves the installation and backups alone`() {
         fixture("stable.json", release("v6.4.0"))
@@ -125,7 +125,7 @@ class UpdaterCliTest {
         assertEquals(setOf("passbird.jar", "passbird-6.3.0.jar", "passbird-6.2.0.jar"), installedFiles())
     }
 
-    // REQ-0007
+    // @verifies REQ-0007
     @Test
     fun `a release without the required asset fails on either channel`() {
         val releaseWithoutJar = release("v6.4.0", assets = "[]")
@@ -144,7 +144,7 @@ class UpdaterCliTest {
         }
     }
 
-    // REQ-0007, REQ-0009
+    // @verifies REQ-0007, REQ-0009
     @Test
     fun `failed download reports an error and preserves the installed jar`() {
         fixture("stable.json", release("v6.4.0"))
@@ -160,7 +160,7 @@ class UpdaterCliTest {
         assertEquals("previous install", Files.readString(install.resolve("passbird.jar")))
     }
 
-    // REQ-0003, REQ-0008
+    // @verifies REQ-0003, REQ-0008
     @Test
     fun `invalid command lines fail with a diagnostic before requesting release metadata`() {
         val regularFile = fixture("file", "a regular file")

@@ -8,3 +8,7 @@ linked:
     source: github:christianpflugradt/Passbird
   - alias: why-spec
     source: github:why-first/why
+code:
+  - src/main/**
+tests:
+  - src/test/**
