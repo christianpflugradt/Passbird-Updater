@@ -68,9 +68,9 @@ jobs:
       - name: Build the release candidate jar
         run: ./gradlew jar
       - name: Verify the candidate at the release point
-        uses: christianpflugradt/repository-catalog/actions/release/governance@b5369abd1b3a24cf2ba6e810b59a6736d640508a # updates/actions/release
+        uses: christianpflugradt/repository-catalog/actions/release/governance@17ac1df5666acca60b8d66f5e73e35f5d73cb6e8 # updates/actions/release
       - name: Record release candidate evidence
-        uses: christianpflugradt/repository-catalog/actions/release/evidence@b5369abd1b3a24cf2ba6e810b59a6736d640508a # updates/actions/release
+        uses: christianpflugradt/repository-catalog/actions/release/evidence@17ac1df5666acca60b8d66f5e73e35f5d73cb6e8 # updates/actions/release
         with:
           operation: record
           version: ${{ needs.plan.outputs.version }}
@@ -100,12 +100,12 @@ jobs:
           experimental: true
           version: 2026.11.14
       - name: Verify release candidate evidence
-        uses: christianpflugradt/repository-catalog/actions/release/evidence@b5369abd1b3a24cf2ba6e810b59a6736d640508a # updates/actions/release
+        uses: christianpflugradt/repository-catalog/actions/release/evidence@17ac1df5666acca60b8d66f5e73e35f5d73cb6e8 # updates/actions/release
         with:
           operation: verify
           version: ${{ needs.plan.outputs.version }}
       - name: Publish semantic release
-        uses: christianpflugradt/repository-catalog/actions/release/publish-release@b5369abd1b3a24cf2ba6e810b59a6736d640508a # updates/actions/release
+        uses: christianpflugradt/repository-catalog/actions/release/publish-release@17ac1df5666acca60b8d66f5e73e35f5d73cb6e8 # updates/actions/release
         with:
           version: ${{ needs.plan.outputs.version }}
           source-sha: ${{ needs.plan.outputs.source_sha }}
