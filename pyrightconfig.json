@@ -1,0 +1,6 @@
+{
+  "typeCheckingMode": "all",
+  "executionEnvironments": [
+    { "root": ".github/scripts" }
+  ]
+}

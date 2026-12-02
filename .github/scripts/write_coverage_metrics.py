@@ -1,36 +1,38 @@
 """Write JaCoCo branch and instruction coverage as metrics for the Statistics workflow."""
 
 import json
-from pathlib import Path
 import sys
-import xml.etree.ElementTree as ElementTree
+from pathlib import Path
+from xml.etree import ElementTree as ET
 
+ARG_COUNT = 3
 METRICS = (
     ("BRANCH", "branch-coverage", "branch coverage"),
     ("INSTRUCTION", "instruction-coverage", "instr. coverage"),
 )
 
 
-def percentage(report, counter_type):
+def percentage(report: ET.Element, counter_type: str) -> float:
     for counter in report.findall("counter"):
         if counter.get("type") == counter_type:
-            covered = int(counter.get("covered"))
-            total = covered + int(counter.get("missed"))
+            covered = int(counter.attrib["covered"])
+            total = covered + int(counter.attrib["missed"])
             return round(covered * 100 / total, 2) if total else 0.0
-    raise ValueError(f"The report has no {counter_type} counter")
+    message = f"The report has no {counter_type} counter"
+    raise ValueError(message)
 
 
-def write_metrics(report_path, output_dir):
-    report = ElementTree.parse(report_path).getroot()
+def write_metrics(report_path: Path, output_dir: Path) -> None:
+    report = ET.parse(report_path).getroot()
     output_dir.mkdir(parents=True, exist_ok=True)
     for counter_type, metric_id, label in METRICS:
         metric = {"id": metric_id, "label": label, "value": percentage(report, counter_type), "kind": "percent", "badge": True}
-        (output_dir / f"{metric_id}.json").write_text(json.dumps(metric, indent=2) + "\n", encoding="utf-8")
+        _ = (output_dir / f"{metric_id}.json").write_text(json.dumps(metric, indent=2) + "\n", encoding="utf-8")
 
 
-def main(argv):
-    if len(argv) != 3:
-        print("Usage: write-coverage-metrics.py <jacocoTestReport.xml> <output-dir>", file=sys.stderr)
+def main(argv: list[str]) -> int:
+    if len(argv) != ARG_COUNT:
+        print("Usage: write_coverage_metrics.py <jacocoTestReport.xml> <output-dir>", file=sys.stderr)
         return 2
     write_metrics(Path(argv[1]), Path(argv[2]))
     return 0

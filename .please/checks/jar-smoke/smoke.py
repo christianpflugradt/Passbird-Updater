@@ -6,9 +6,9 @@ import sys
 JAR = "build/libs/passbird-updater.jar"
 
 
-def main():
-    subprocess.run(["./gradlew", "jar"], check=True, capture_output=True)
-    result = subprocess.run(["java", "-jar", JAR], capture_output=True, text=True, timeout=60)
+def main() -> int:
+    _ = subprocess.run(["./gradlew", "jar"], check=True, capture_output=True)
+    result = subprocess.run(["java", "-jar", JAR], check=False, capture_output=True, text=True, timeout=60)
     if result.returncode == 1 and "Passbird directory not specified!" in result.stdout:
         print("PASS: the jar starts and reports the missing Passbird directory")
         return 0

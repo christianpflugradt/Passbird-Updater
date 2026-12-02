@@ -5,7 +5,7 @@ import unittest
 from pathlib import Path
 
 
-def main():
+def main() -> int:
     directory = Path.cwd() / ".github/scripts"
     suite = unittest.TestLoader().discover(str(directory), "test_*.py", top_level_dir=str(directory))
     return 0 if unittest.TextTestRunner().run(suite).wasSuccessful() else 1

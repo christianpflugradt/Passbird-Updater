@@ -11,7 +11,7 @@ success_criteria:
   - A crash of the runner is an ERROR.
 out_of_scope:
   - description: Kotlin tests, which the tests rule covers.
-  - description: Formatting of the scripts, which the format-python rule covers.
+  - description: Formatting of the scripts, which the imported python-format rule covers.
 limitations:
   - Only files named test_*.py in .github/scripts are found.
 placement: Local, because the scripts exist only in this repository.

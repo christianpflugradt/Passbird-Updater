@@ -1,1 +1,22 @@
 line-length = 140
+
+[lint]
+select = ["ALL"]
+ignore = [
+  "D",      # Use docstrings for information the code cannot express.
+  "COM812", # Ruff's formatter owns trailing comma placement.
+  "ISC001", # Ruff's formatter can join string literals when it collapses lines.
+  "CPY001", # The repository license covers these files.
+  "INP001", # The workflow and hook scripts are standalone files.
+]
+
+[lint.per-file-ignores]
+# Tests use the standard library's unittest assertions.
+".github/scripts/test_*.py" = ["PT009", "PT027"]
+# The commands print diagnostics and catch unexpected errors at the entry point.
+# XML inputs come from local Gradle reports. Value errors describe invalid reports.
+".github/scripts/write_*.py" = ["BLE001", "S314", "T201", "TRY003"]
+# The hook prints verdicts, reports unexpected errors, and runs trusted build tools with fixed arguments.
+".please/checks/jar-smoke/smoke.py" = ["BLE001", "S603", "S607", "T201"]
+# The hook prints diagnostics and reports unexpected errors at the entry point.
+".please/checks/python-tests/run.py" = ["BLE001", "T201"]
