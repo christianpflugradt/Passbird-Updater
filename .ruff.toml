@@ -3,20 +3,28 @@ line-length = 140
 [lint]
 select = ["ALL"]
 ignore = [
-  "D",      # Use docstrings for information the code cannot express.
-  "COM812", # Ruff's formatter owns trailing comma placement.
-  "ISC001", # Ruff's formatter can join string literals when it collapses lines.
-  "CPY001", # The repository license covers these files.
-  "INP001", # The workflow and hook scripts are standalone files.
+  # Always: every repository carries these.
+  "D",       # Use docstrings for information the code cannot express.
+  "COM812",  # Ruff's formatter owns trailing comma placement.
+  "ISC001",  # Ruff's formatter can join string literals when it collapses lines.
+  "CPY001",  # The repository license covers these files.
+  # Scripts: standalone programs that print their result and call trusted tools.
+  "INP001",  # Rule, workflow and check directories are standalone scripts, not importable packages.
+  "T201",    # Scripts report their result on stdout by design.
+  "S603",    # Scripts invoke git and other tools with controlled arguments on purpose.
+  "S607",    # Scripts resolve git and other trusted tools from PATH on purpose.
+  "PT009",   # Tests use unittest assertions; converting them to bare asserts adds churn without value.
+  "PT027",   # Tests use unittest's assertRaises; the repository declares no pytest dependency.
+  "TRY003",  # Failure messages are written where the failure occurs; exception subclasses per message add no value.
+  "EM101",   # Same as TRY003: inline literal messages keep the failure and its reason together.
+  "EM102",   # Same as TRY003: inline f-string messages keep the failure and its reason together.
 ]
 
 [lint.per-file-ignores]
-# Tests use the standard library's unittest assertions.
-".github/scripts/test_*.py" = ["PT009", "PT027"]
-# The commands print diagnostics and catch unexpected errors at the entry point.
-# XML inputs come from local Gradle reports. Value errors describe invalid reports.
-".github/scripts/write_*.py" = ["BLE001", "S314", "T201", "TRY003"]
-# The hook prints verdicts, reports unexpected errors, and runs trusted build tools with fixed arguments.
-".please/checks/jar-smoke/smoke.py" = ["BLE001", "S603", "S607", "T201"]
-# The hook prints diagnostics and reports unexpected errors at the entry point.
-".please/checks/python-tests/run.py" = ["BLE001", "T201"]
+# The commands catch unexpected errors at the entry point.
+# XML inputs come from local Gradle reports.
+".github/scripts/write_*.py" = ["BLE001", "S314"]
+# The hook reports unexpected errors at the entry point.
+".please/checks/jar-smoke/smoke.py" = ["BLE001"]
+# The hook reports unexpected errors at the entry point.
+".please/checks/python-tests/run.py" = ["BLE001"]

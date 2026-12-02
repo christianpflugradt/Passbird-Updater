@@ -18,8 +18,7 @@ def percentage(report: ET.Element, counter_type: str) -> float:
             covered = int(counter.attrib["covered"])
             total = covered + int(counter.attrib["missed"])
             return round(covered * 100 / total, 2) if total else 0.0
-    message = f"The report has no {counter_type} counter"
-    raise ValueError(message)
+    raise ValueError(f"The report has no {counter_type} counter")
 
 
 def write_metrics(report_path: Path, output_dir: Path) -> None:

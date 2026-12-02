@@ -20,8 +20,7 @@ def lines_of_code(scc_report: list[SccLanguage]) -> int:
 def test_count(results_dir: Path) -> int:
     reports = sorted(results_dir.glob("TEST-*.xml"))
     if not reports:
-        message = f"No test results in {results_dir}"
-        raise ValueError(message)
+        raise ValueError(f"No test results in {results_dir}")
     return sum(int(ET.parse(report).getroot().attrib["tests"]) for report in reports)
 
 
