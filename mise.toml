@@ -23,11 +23,11 @@ uv = "0.13.10"
 
 [tasks.setup]
 description = "Fetch locked Gradle dependencies for CI and offline Git hooks"
-run = "./gradlew classes testClasses"
+run = "./gradlew classes testClasses ktlintCheck detektMain detektTest"
 
 [tasks.format]
-description = "Format Python and shell sources; Kotlin has no formatter"
-run = ["ruff format", "git ls-files -z '*.sh' | xargs -0 -r shfmt -w"]
+description = "Format Kotlin, Python and shell sources"
+run = ["./gradlew ktlintFormat", "ruff format", "git ls-files -z '*.sh' | xargs -0 -r shfmt -w"]
 
 [tasks.verify]
 description = "Run the deterministic Please Behave checks and stop at the first blocker"

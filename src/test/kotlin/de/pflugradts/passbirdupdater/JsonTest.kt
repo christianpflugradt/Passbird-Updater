@@ -5,6 +5,7 @@ import kotlin.test.Test
 import kotlin.test.assertContains
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
+import kotlin.test.assertIs
 
 class JsonTest {
 
@@ -17,7 +18,7 @@ class JsonTest {
         assertEquals("passbird.jar", result["name"])
         assertEquals(false, result["draft"])
         assertEquals(null, result["none"])
-        assertEquals(125, (result["size"] as java.math.BigDecimal).toInt())
+        assertEquals(125, assertIs<BigDecimal>(result["size"]).toInt())
         assertEquals(2, result.requiredArray("assets").size)
     }
 
@@ -26,7 +27,7 @@ class JsonTest {
     fun `parseJson decodes string escapes`() {
         val result = parseJsonObject("""{"text": "a\"b\\c\/d\b\f\n\r\t\u00e4\u20AC"}""")
 
-        assertEquals("a\"b\\c/d\b\u000C\n\r\tä€", result["text"])
+        assertEquals("""a"b\c/d""" + "\b\u000C\n\r\tä€", result["text"])
     }
 
     @Test
@@ -45,13 +46,13 @@ class JsonTest {
             "{\"a\" 1}",
             "{a: 1}",
             "{\"a\": 1} trailing",
-            "{\"a\": \"unterminated}",
-            "{\"a\": \"bad\\x\"}",
-            "{\"a\": \"\\u12G4\"}",
-            "{\"a\": \"line\nbreak\"}",
+            """{"a": "unterminated}""",
+            """{"a": "bad\x"}""",
+            """{"a": "\u12G4"}""",
+            """{"a": "line""" + "\n" + """break"}""",
             "{\"a\": 01}",
             "{\"a\": tru}",
-            "{\"a\": 1, \"a\": 2}",
+            """{"a": 1, "a": 2}""",
         ).forEach { document ->
             assertFailsWith<IllegalStateException>(document) { parseJson(document) }
         }
@@ -65,8 +66,8 @@ class JsonTest {
     // COMP-0001
     @Test
     fun `parseJson preserves negative and fractional numbers without rounding`() {
-        assertEquals(BigDecimal("-1.25E-8"), parseJson("-1.25e-8"))
-        assertEquals(BigDecimal("9007199254740993"), parseJson("9007199254740993"))
+        assertEquals("-1.25E-8".toBigDecimal(), parseJson("-1.25e-8"))
+        assertEquals("9007199254740993".toBigDecimal(), parseJson("9007199254740993"))
     }
 
     // COMP-0001

@@ -1,0 +1,59 @@
+comments:
+  # Readable code and names instead of comments; documentation only where the code cannot say it.
+  UndocumentedPublicClass:
+    active: false
+  # Same reason as UndocumentedPublicClass.
+  UndocumentedPublicFunction:
+    active: false
+  # Same reason as UndocumentedPublicClass.
+  UndocumentedPublicProperty:
+    active: false
+complexity:
+  TooManyFunctions:
+    allowedFunctionsPerFile: 20
+    allowedFunctionsPerClass: 20
+    allowedFunctionsPerInterface: 20
+    allowedFunctionsPerObject: 20
+    allowedFunctionsPerEnum: 20
+naming:
+  FunctionNameMaxLength:
+    maximumFunctionNameLength: 100
+  # The is/has/are prefix forces unnatural names such as isEnabled for a property that reads well as enabled.
+  BooleanPropertyNaming:
+    active: false
+potential-bugs:
+  # Duplicates NamedArguments and flags calls of standard library functions such as minOf.
+  UnnamedParameterUse:
+    active: false
+style:
+  # Formatting belongs to ktlint; the rule disagrees with the layout that ktlint accepts.
+  SpacingAfterPackageAndImports:
+    active: false
+  # Same reason as SpacingAfterPackageAndImports.
+  MultilineRawStringIndentation:
+    active: false
+  # A command line tool prints its output on standard output; a logger would only add a dependency.
+  ForbiddenMethodCall:
+    methods:
+      - reason: 'using `BigDecimal(Double)` can result in unexpected floating point precision behavior. Use `BigDecimal.valueOf(Double)` or `String.toBigDecimalOrNull()` instead.'
+        value: 'java.math.BigDecimal.<init>(kotlin.Double)'
+      - reason: 'using `BigDecimal(String)` can result in a `NumberFormatException`. Use `String.toBigDecimalOrNull()`'
+        value: 'java.math.BigDecimal.<init>(kotlin.String)'
+      - reason: 'It is marked as obsolete. Use `kotlin.time.measureTime` instead.'
+        value: 'kotlin.system.measureTimeMillis'
+  MaxLineLength:
+    maxLineLength: 140
+  MagicNumber:
+    ignoreEnums: true
+    ignorePropertyDeclaration: true
+exceptions:
+  TooGenericExceptionCaught:
+    # The main function reports every failure of a run to the user, so it has to catch Exception.
+    exceptionNames:
+      - 'ArrayIndexOutOfBoundsException'
+      - 'Error'
+      - 'IllegalMonitorStateException'
+      - 'IndexOutOfBoundsException'
+      - 'NullPointerException'
+      - 'RuntimeException'
+      - 'Throwable'

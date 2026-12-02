@@ -5,7 +5,9 @@ import java.math.BigDecimal
 typealias JsonObject = Map<String, Any?>
 
 private const val MAX_JSON_DEPTH = 32
-private val JSON_NUMBER = Regex("-?(0|[1-9]\\d*)(\\.\\d+)?([eE][+-]?\\d+)?")
+private val JSON_NUMBER = Regex("""-?(0|[1-9]\d*)(\.\d+)?([eE][+-]?\d+)?""")
+private const val UNICODE_DIGITS = 4
+private const val HEX_RADIX = 16
 
 fun parseJsonObject(text: String): JsonObject = parseJson(text).asJsonObject() ?: error("Expected a JSON object")
 
@@ -13,8 +15,11 @@ fun parseJsonObjects(text: String): List<JsonObject> = (parseJson(text) as? List
     ?.map { it.asJsonObject() ?: error("Expected a JSON array of objects") }
     ?: error("Expected a JSON array")
 
-@Suppress("UNCHECKED_CAST")
-fun Any?.asJsonObject(): JsonObject? = (this as? Map<*, *>)?.takeIf { map -> map.keys.all { it is String } } as JsonObject?
+fun Any?.asJsonObject(): JsonObject? {
+    val map = this as? Map<*, *> ?: return null
+    val entries = map.entries.mapNotNull { (key, value) -> (key as? String)?.let { it to value } }
+    return if (entries.size == map.size) entries.toMap() else null
+}
 
 fun parseJson(text: String): Any? = JsonReader(text).readDocument()
 
@@ -102,20 +107,24 @@ private class JsonReader(private val text: String) {
             'n' -> '\n'
             'r' -> '\r'
             't' -> '\t'
-            'u' -> {
-                val hex = text.substring(position, minOf(position + 4, text.length))
-                if (hex.length != 4 || !hex.all { it in '0'..'9' || it in 'a'..'f' || it in 'A'..'F' }) fail("Invalid unicode escape")
-                position += 4
-                hex.toInt(16).toChar()
-            }
+            'u' -> readUnicodeEscape()
             else -> fail("Invalid escape sequence")
         }
     }
 
+    private fun readUnicodeEscape(): Char {
+        val hex = text.substring(position, minOf(position + UNICODE_DIGITS, text.length))
+        if (hex.length != UNICODE_DIGITS || !hex.all(::isHexDigit)) fail("Invalid unicode escape")
+        position += UNICODE_DIGITS
+        return hex.toInt(HEX_RADIX).toChar()
+    }
+
+    private fun isHexDigit(character: Char) = character in '0'..'9' || character in 'a'..'f' || character in 'A'..'F'
+
     private fun readNumber(): BigDecimal {
         val match = JSON_NUMBER.matchAt(text, position) ?: fail("Invalid number")
         position += match.value.length
-        return BigDecimal(match.value)
+        return match.value.toBigDecimal()
     }
 
     private fun readLiteral(literal: String, value: Any?): Any? {

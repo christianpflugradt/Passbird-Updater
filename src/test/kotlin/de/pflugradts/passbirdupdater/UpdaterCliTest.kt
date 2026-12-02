@@ -4,6 +4,7 @@ import de.pflugradts.passbirdupdater.OfflineUpdater.DOWNLOAD_URL
 import de.pflugradts.passbirdupdater.OfflineUpdater.RELEASES_API
 import de.pflugradts.passbirdupdater.OfflineUpdater.STABLE_API
 import de.pflugradts.passbirdupdater.OfflineUpdater.UPDATER_API
+import org.junit.jupiter.api.io.TempDir
 import java.io.File
 import java.lang.management.ManagementFactory
 import java.nio.file.Files
@@ -11,7 +12,6 @@ import java.nio.file.Path
 import java.security.MessageDigest
 import java.util.HexFormat
 import java.util.concurrent.TimeUnit.SECONDS
-import org.junit.jupiter.api.io.TempDir
 import kotlin.test.Test
 import kotlin.test.assertContains
 import kotlin.test.assertEquals
@@ -185,12 +185,18 @@ class UpdaterCliTest {
         Files.deleteIfExists(log)
         val output = directory.resolve("output.log")
         val java = Path.of(System.getProperty("java.home"), "bin", "java")
-        val fixtureClasses = Path.of(OfflineUpdater::class.java.protectionDomain.codeSource.location.toURI())
+        val fixtureLocation = OfflineUpdater::class.java.protectionDomain.codeSource.location
+        val fixtureClasses = Path.of(fixtureLocation.toURI())
         // Gradle's JaCoCo agent appends coverage from the child as well as the test worker.
         val agents = ManagementFactory.getRuntimeMXBean().inputArguments.filter { it.startsWith("-javaagent:") && "jacoco" in it }
         val process = ProcessBuilder(
-            java.toString(), *agents.toTypedArray(), "-cp", "$jar${File.pathSeparator}$fixtureClasses",
-            OfflineUpdater::class.java.name, directory.toString(), *args,
+            java.toString(),
+            *agents.toTypedArray(),
+            "-cp",
+            "$jar${File.pathSeparator}$fixtureClasses",
+            OfflineUpdater::class.java.name,
+            directory.toString(),
+            *args,
         ).redirectErrorStream(true).redirectOutput(output.toFile()).start()
         try {
             assertTrue(process.waitFor(30, SECONDS), "Updater process timed out")
@@ -218,13 +224,9 @@ class UpdaterCliTest {
         fun asset(name: String, url: String, digest: String) =
             """{"name":"$name","browser_download_url":"$url","digest":"sha256:$digest"}"""
 
-        fun release(
-            tag: String,
-            draft: Boolean = false,
-            assets: String = "[${asset("passbird.jar", DOWNLOAD_URL, HELLO_SHA256)}]",
-        ) = """{"tag_name":"$tag","draft":$draft,"assets":$assets}"""
+        fun release(tag: String, draft: Boolean = false, assets: String = "[${asset("passbird.jar", DOWNLOAD_URL, HELLO_SHA256)}]") =
+            """{"tag_name":"$tag","draft":$draft,"assets":$assets}"""
 
-        fun updaterRelease(digest: String) =
-            """{"assets":[${asset("passbird-updater.jar", UPDATER_URL, digest)}]}"""
+        fun updaterRelease(digest: String) = """{"assets":[${asset("passbird-updater.jar", UPDATER_URL, digest)}]}"""
     }
 }

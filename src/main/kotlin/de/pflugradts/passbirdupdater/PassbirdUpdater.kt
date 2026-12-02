@@ -1,6 +1,5 @@
 package de.pflugradts.passbirdupdater
 
-import java.io.BufferedInputStream
 import java.nio.file.Files
 import java.nio.file.Path
 import java.nio.file.Paths
@@ -9,8 +8,8 @@ import java.security.DigestInputStream
 import java.security.MessageDigest
 import java.util.Locale
 import kotlin.system.exitProcess
-import kotlin.text.Charsets.UTF_8
-import kotlin.streams.toList
+
+private const val BYTE_MASK = 0xff
 
 const val TAB = "\t"
 const val PASSBIRD_REPOSITORY = "christianpflugradt/Passbird"
@@ -23,7 +22,8 @@ const val PASSBIRD_UPDATER_REPOSITORY_URL = "https://github.com/$PASSBIRD_UPDATE
 const val PASSBIRD_UPDATER_RELEASES_API_URL = "https://api.github.com/repos/$PASSBIRD_UPDATER_REPOSITORY/releases/latest"
 const val PASSBIRD_UPDATER_RELEASE_ASSET = "passbird-updater.jar"
 val PASSBIRD_JAR_PATTERN = """passbird-(.+)\.jar""".toRegex()
-val PASSBIRD_VERSION_PATTERN = """(\d+)\.(\d+)\.(\d+)(?:-dev\.(\d{8})\.(\d+))?""".toRegex()
+val PASSBIRD_VERSION_PATTERN =
+    """(?<major>\d+)\.(?<minor>\d+)\.(?<patch>\d+)(?:-dev\.(?<date>\d{8})\.(?<sequence>\d+))?""".toRegex()
 
 const val LOGO_START = """
 $TAB  -,"
@@ -61,6 +61,8 @@ $TAB                 ( ( \
 
 object PassbirdUpdaterRuntime
 
+class UsageException(message: String, cause: Throwable? = null) : Exception(message, cause)
+
 enum class ReleaseChannel {
     STABLE,
     DEV,
@@ -80,7 +82,8 @@ data class ReleaseDigest(val algorithm: String, val value: String)
 data class PassbirdRelease(val version: PassbirdVersion, val downloadUrl: String, val digest: ReleaseDigest)
 data class UpdaterRelease(val downloadUrl: String, val digest: ReleaseDigest)
 data class SemanticVersion(val major: Int, val minor: Int, val patch: Int) : Comparable<SemanticVersion> {
-    override fun compareTo(other: SemanticVersion) = compareValuesBy(this, other, SemanticVersion::major, SemanticVersion::minor, SemanticVersion::patch)
+    override fun compareTo(other: SemanticVersion) =
+        compareValuesBy(this, other, SemanticVersion::major, SemanticVersion::minor, SemanticVersion::patch)
 
     override fun toString() = "$major.$minor.$patch"
 }
@@ -101,14 +104,12 @@ data class PassbirdVersion(val baseVersion: SemanticVersion, val devVersion: Dev
 }
 
 fun main(args: Array<String>) {
-    val passbirdDirectory = requirePassbirdDirectory(args)
-    val options = runCatching {
-        parseProgramOptions(args.drop(1))
-    }.getOrElse {
-        printlnwt(it.message ?: "Invalid arguments.")
+    val (passbirdDirectory, options) = try {
+        readArguments(args)
+    } catch (usage: UsageException) {
+        print(usage.message)
         exitProcess(1)
     }
-    checkPassbirdDirectory(passbirdDirectory)
     println(LOGO_START)
     println(DISCLAIMER)
     announceUpdaterUpdateIfAvailable()
@@ -135,45 +136,57 @@ fun main(args: Array<String>) {
         failed = true
         printlnwt("Oops, something went wrong!\n")
         printlnwt("Exception class: ${ex.javaClass.name}")
-        printlnwt("Exception message: ${ex.message}")
+        printlnwt("Exception message: ${ex.message.orEmpty()}")
         println(GENERIC_ERROR)
     }
     printlnwt(LOGO_END)
     if (failed) exitProcess(1)
 }
 
-fun activateRelease(release: PassbirdRelease, jarFile: Path, passbirdDirectory: String): Boolean = checksums(release, jarFile).let {
-    if (it.first == it.second) {
-        Files.copy(jarFile, Paths.get(passbirdDirectory, "passbird.jar"), REPLACE_EXISTING)
-        printlnwt("updated passbird.jar to latest version ${release.version}")
-        true
-    } else {
+fun readArguments(args: Array<String>): Pair<String, ProgramOptions> {
+    val passbirdDirectory = requirePassbirdDirectory(args)
+    val options = try {
+        parseProgramOptions(args.drop(1))
+    } catch (ex: IllegalArgumentException) {
+        throw UsageException("$TAB${ex.message ?: "Invalid arguments."}\n", ex)
+    }
+    checkPassbirdDirectory(passbirdDirectory)
+    return passbirdDirectory to options
+}
+
+fun activateRelease(release: PassbirdRelease, jarFile: Path, passbirdDirectory: String): Boolean {
+    val (expected, actual) = checksums(release, jarFile)
+    if (expected != actual) {
         printlnwt("version ${release.version} doesn't have the expected checksum")
-        printlnwt("expected checksum: ${it.first}")
-        printlnwt("actual   checksum: ${it.second}")
+        printlnwt("expected checksum: $expected")
+        printlnwt("actual   checksum: $actual")
         printwt("downloaded version ${release.version} will be removed... ")
         Files.delete(jarFile)
         println("done")
-        false
+        return false
     }
+    Files.copy(jarFile, Paths.get(passbirdDirectory, "passbird.jar"), REPLACE_EXISTING)
+    printlnwt("updated passbird.jar to latest version ${release.version}")
+    return true
 }
 
 fun announceUpdaterUpdateIfAvailable() = runCatching {
     retrieveLatestUpdaterRelease().takeIf { latestRelease ->
-        currentJarFile()?.let { checksum(it, latestRelease.digest.algorithm) != latestRelease.digest.value } ?: false
+        currentJarFile()?.let { checksum(it, latestRelease.digest.algorithm) != latestRelease.digest.value } == true
     }?.let { latestRelease ->
         printlnwt("A new Passbird Updater version is available!")
         printlnwt("Please download it manually: ${latestRelease.downloadUrl}\n")
     }
 }
 
-fun requirePassbirdDirectory(args: Array<String>) = args.firstOrNull() ?: run {
-    printlnwt("Passbird directory not specified!")
-    printlnwt("Please pass the path to Passbird jar directory to Passbird Updater.\n")
-    printlnwt("Example:\nPassbird jar is located in: /opt/passbird/passbird.jar")
-    printlnwt("Run Passbird Updater as follows: java -jar passbird-updater.jar /opt/passbird/")
-    exitProcess(1)
-}
+fun requirePassbirdDirectory(args: Array<String>) = args.firstOrNull() ?: throw UsageException(
+    listOf(
+        "Passbird directory not specified!",
+        "Please pass the path to Passbird jar directory to Passbird Updater.\n",
+        "Example:\nPassbird jar is located in: /opt/passbird/passbird.jar",
+        "Run Passbird Updater as follows: java -jar passbird-updater.jar /opt/passbird/",
+    ).joinToString("") { "$TAB$it\n" },
+)
 
 fun parseProgramOptions(args: List<String>): ProgramOptions {
     var channel = ReleaseChannel.STABLE
@@ -185,100 +198,53 @@ fun parseProgramOptions(args: List<String>): ProgramOptions {
         val argument = args[index]
         when {
             argument == "--channel" -> {
-                val channelValue = args.getOrNull(index + 1) ?: throw IllegalArgumentException("Missing value for --channel. Use stable or dev.")
-                if (channelSpecified) {
-                    throw IllegalArgumentException("The release channel may only be specified once.")
-                }
+                val channelValue = requireNotNull(args.getOrNull(index + 1)) { "Missing value for --channel. Use stable or dev." }
+                require(!channelSpecified) { "The release channel may only be specified once." }
                 channel = ReleaseChannel.fromArgument(channelValue)
                 channelSpecified = true
                 index += 2
             }
 
             argument.startsWith("--channel=") -> {
-                if (channelSpecified) {
-                    throw IllegalArgumentException("The release channel may only be specified once.")
-                }
+                require(!channelSpecified) { "The release channel may only be specified once." }
                 channel = ReleaseChannel.fromArgument(argument.substringAfter("="))
                 channelSpecified = true
                 index += 1
             }
 
             argument.toIntOrNull() != null -> {
-                if (versionsSpecified) {
-                    throw IllegalArgumentException("The number of versions to keep may only be specified once.")
-                }
+                require(!versionsSpecified) { "The number of versions to keep may only be specified once." }
                 versionsToKeep = argument.toInt()
-                if (versionsToKeep < 1) {
-                    throw IllegalArgumentException("The number of versions to keep must be at least 1.")
-                }
+                require(versionsToKeep >= 1) { "The number of versions to keep must be at least 1." }
                 versionsSpecified = true
                 index += 1
             }
 
-            else -> throw IllegalArgumentException("Unsupported argument '$argument'.")
+            else -> {
+                throw IllegalArgumentException("Unsupported argument '$argument'.")
+            }
         }
     }
     return ProgramOptions(versionsToKeep = versionsToKeep, channel = channel)
 }
 
-fun checkPassbirdDirectory(passbirdDirectory: String) = Paths.get(passbirdDirectory).let {
-    if (!(Files.exists(it) && Files.isDirectory(it))) {
-        printlnwt("Specified directory does not exist or cannot be accessed: $it")
-        exitProcess(1)
+fun checkPassbirdDirectory(passbirdDirectory: String) {
+    val directory = Paths.get(passbirdDirectory)
+    if (!Files.isDirectory(directory)) {
+        throw UsageException("${TAB}Specified directory does not exist or cannot be accessed: $directory\n")
     }
 }
-fun urlAsStream(url: String) = BufferedInputStream(java.net.URI.create(url).toURL().openConnection().apply {
-    setRequestProperty("Accept", "application/vnd.github+json")
-    setRequestProperty("User-Agent", "Passbird-Updater")
-    setRequestProperty("X-GitHub-Api-Version", "2022-11-28")
-}.getInputStream())
-fun urlAsString(url: String) = urlAsStream(url).use { it.readAllBytes().toString(UTF_8) }
+
 fun currentJarFile() = runCatching {
-    Paths.get(PassbirdUpdaterRuntime::class.java.protectionDomain.codeSource.location.toURI())
+    val location = PassbirdUpdaterRuntime::class.java.protectionDomain.codeSource.location
+    Paths.get(location.toURI())
 }.getOrNull()?.takeIf(Files::isRegularFile)
-fun retrieveLatestRelease(channel: ReleaseChannel) = when (channel) {
-    ReleaseChannel.STABLE -> parseRelease(parseJsonObject(urlAsString(PASSBIRD_RELEASES_API_URL)))
-    ReleaseChannel.DEV -> parseJsonObjects(urlAsString(PASSBIRD_RELEASES_LIST_API_URL))
-        .mapNotNull(::parseReleaseOrNull)
-        .maxByOrNull(PassbirdRelease::version)
-        ?: error("No Passbird release with asset '$PASSBIRD_RELEASE_ASSET' was found at $PASSBIRD_RELEASES_URL")
-}
 
-fun retrieveLatestUpdaterRelease(): UpdaterRelease = parseJsonObject(urlAsString(PASSBIRD_UPDATER_RELEASES_API_URL)).let { release ->
-    val asset = release.requiredArray("assets").firstOrNull { it.requiredString("name") == PASSBIRD_UPDATER_RELEASE_ASSET }
-        ?: error("Passbird Updater release asset '$PASSBIRD_UPDATER_RELEASE_ASSET' was not found at $PASSBIRD_UPDATER_REPOSITORY_URL")
-    UpdaterRelease(
-        downloadUrl = asset.requiredString("browser_download_url"),
-        digest = asset.requiredDigest("digest"),
-    )
-}
-fun parseRelease(release: JsonObject): PassbirdRelease = parseReleaseOrNull(release)
-    ?: error("Passbird release asset '$PASSBIRD_RELEASE_ASSET' was not found at $PASSBIRD_RELEASES_URL")
-fun parseReleaseOrNull(release: JsonObject): PassbirdRelease? {
-    if (release["draft"] == true) {
-        return null
-    }
-    val asset = release.requiredArray("assets").firstOrNull { it.requiredString("name") == PASSBIRD_RELEASE_ASSET } ?: return null
-    val version = parsePassbirdVersion(normalizeReleaseTag(release.requiredString("tag_name"))) ?: return null
-    return PassbirdRelease(
-        version = version,
-        downloadUrl = asset.requiredString("browser_download_url"),
-        digest = asset.requiredDigest("digest"),
-    )
-}
-
-fun normalizeReleaseTag(tagName: String) = tagName.removePrefix("dev-").removePrefix("v")
-fun parsePassbirdVersion(version: String) = PASSBIRD_VERSION_PATTERN.matchEntire(version)?.destructured?.let { (major, minor, patch, date, sequence) ->
-    PassbirdVersion(
-        baseVersion = SemanticVersion(major.toInt(), minor.toInt(), patch.toInt()),
-        devVersion = date.takeIf(String::isNotEmpty)?.let { DevVersion(it, sequence.toInt()) },
-    )
-}
-fun downloadLatestJar(latestRelease: PassbirdRelease, file: Path) = urlAsStream(latestRelease.downloadUrl).use { Files.copy(it, file) }
 fun checksums(latestRelease: PassbirdRelease, file: Path) = Pair(
     latestRelease.digest.value,
     checksum(file, latestRelease.digest.algorithm),
 )
+
 fun checksum(file: Path, algorithm: String): String {
     val digest = MessageDigest.getInstance(messageDigestName(algorithm))
     Files.newInputStream(file).use { input ->
@@ -289,39 +255,41 @@ fun checksum(file: Path, algorithm: String): String {
             }
         }
     }
-    return digest.digest().joinToString("") { "%02x".format(it.toInt() and 0xff) }
+    return digest.digest().joinToString("") { "%02x".format(Locale.ROOT, it.toInt() and BYTE_MASK) }
 }
+
 fun messageDigestName(algorithm: String) = when (algorithm.lowercase(Locale.ROOT)) {
     "md5" -> "MD5"
     "sha256" -> "SHA-256"
     "sha512" -> "SHA-512"
     else -> error("Unsupported release digest algorithm: $algorithm")
 }
+
 fun findLocalJars(passbirdDirectory: String): List<String> = Files.find(Paths.get(passbirdDirectory), 1, { path, _ ->
     PASSBIRD_JAR_PATTERN.matches(path.fileName.toString())
 }).use { paths ->
     paths.map { it.fileName.toString() }.toList()
+        .asSequence()
         .mapNotNull { fileName -> toPassbirdVersionOrNull(fileName)?.let { fileName to it } }
         .sortedBy { it.second }
         .map { it.first }
+        .toList()
 }
-fun deleteOldJars(passbirdDirectory: String, jars: List<String>, versionsToKeep: Int) = jars.let {
-    if (it.size > versionsToKeep) {
-        it.subList(0, it.size - versionsToKeep).forEach { oldJar ->
+
+fun deleteOldJars(passbirdDirectory: String, jars: List<String>, versionsToKeep: Int) {
+    if (jars.size > versionsToKeep) {
+        jars.subList(0, jars.size - versionsToKeep).forEach { oldJar ->
             printwt("deleting old version '$oldJar'... ")
             println("done")
             Files.delete(Paths.get(passbirdDirectory, oldJar))
         }
     }
 }
-fun JsonObject.requiredArray(key: String) = (this[key] as? List<*>)?.map { it.asJsonObject() ?: error("Invalid release metadata field '$key'") }
-    ?: error("Missing release metadata field '$key'")
-fun JsonObject.requiredString(key: String) = this[key] as? String ?: error("Missing release metadata field '$key'")
-fun JsonObject.requiredDigest(key: String): ReleaseDigest = requiredString(key).split(':', limit = 2).takeIf { it.size == 2 }?.let {
-    ReleaseDigest(algorithm = it[0], value = it[1])
-} ?: error("Invalid release metadata digest for '$key'")
-fun toPassbirdVersionOrNull(fileName: String) = PASSBIRD_JAR_PATTERN.matchEntire(fileName)?.groupValues?.get(1)?.let(::parsePassbirdVersion)
-fun toPassbirdVersion(fileName: String) = toPassbirdVersionOrNull(fileName)
-    ?: error("Passbird jar filename does not contain a supported version: $fileName")
-fun printwt(text: String) = print("$TAB$text")
-fun printlnwt(text: String) = printwt("$text\n")
+
+fun printwt(text: String) {
+    print("$TAB$text")
+}
+
+fun printlnwt(text: String) {
+    printwt("$text\n")
+}

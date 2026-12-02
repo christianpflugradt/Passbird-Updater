@@ -7,6 +7,8 @@ plugins {
     java
     jacoco
     kotlin("jvm") version "2.4.21"
+    id("dev.detekt") version "2.0.0-alpha.6"
+    id("org.jlleitschuh.gradle.ktlint") version "14.2.0"
     id("org.owasp.dependencycheck") version "13.0.0"
 }
 
@@ -22,6 +24,14 @@ dependencies {
 java.sourceCompatibility = JavaVersion.VERSION_17
 group = "de.pflugradts"
 
+ktlint.version = "1.8.0"
+
+detekt {
+    buildUponDefaultConfig = true
+    allRules = true
+    config.setFrom("$projectDir/detekt.yml")
+}
+
 tasks.withType<Jar> {
     archiveBaseName.set("passbird-updater")
     manifest {
@@ -35,6 +45,7 @@ tasks.withType<Jar> {
 
 tasks.withType<KotlinCompile>().configureEach {
     compilerOptions {
+        allWarningsAsErrors.set(true)
         freeCompilerArgs.set(listOf("-Xjsr305=strict"))
         jvmTarget.set(JvmTarget.JVM_17)
     }

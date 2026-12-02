@@ -1,8 +1,8 @@
 package de.pflugradts.passbirdupdater
 
+import org.junit.jupiter.api.io.TempDir
 import java.nio.file.Files
 import java.nio.file.Path
-import org.junit.jupiter.api.io.TempDir
 import kotlin.test.Test
 import kotlin.test.assertContains
 import kotlin.test.assertEquals
@@ -93,7 +93,7 @@ class PassbirdUpdaterTest {
 
         val parsedRelease = parseReleaseOrNull(release)
 
-        assertEquals("6.3.0-dev.20260525.2", parsedRelease?.version.toString())
+        assertEquals(PassbirdVersion(SemanticVersion(6, 3, 0), DevVersion("20260525", 2)), parsedRelease?.version)
     }
 
     // @verifies REQ-0002
@@ -115,8 +115,8 @@ class PassbirdUpdaterTest {
             """.trimIndent(),
         )
 
-        assertEquals("6.3.0", parseReleaseOrNull(release("v6.3.0"))?.version.toString())
-        assertEquals("6.3.0", parseReleaseOrNull(release("6.3.0"))?.version.toString())
+        assertEquals(PassbirdVersion(SemanticVersion(6, 3, 0)), parseReleaseOrNull(release("v6.3.0"))?.version)
+        assertEquals(PassbirdVersion(SemanticVersion(6, 3, 0)), parseReleaseOrNull(release("6.3.0"))?.version)
     }
 
     // @verifies REQ-0006
@@ -163,7 +163,9 @@ class PassbirdUpdaterTest {
         val cases = mapOf(
             """{"tag_name":"v6.4.0"}""" to "assets",
             """{"tag_name":"v6.4.0","assets":[{"name":"passbird.jar","digest":"sha256:abc"}]}""" to "browser_download_url",
-            """{"tag_name":"v6.4.0","assets":[{"name":"passbird.jar","browser_download_url":"https://example.invalid","digest":"abc"}]}""" to "digest",
+            """{"tag_name":"v6.4.0","assets":[""" +
+                """{"name":"passbird.jar","browser_download_url":"https://example.invalid","digest":"abc"}]}""" to
+                "digest",
         )
 
         for ((metadata, field) in cases) {
@@ -180,7 +182,8 @@ class PassbirdUpdaterTest {
         assertEquals("eda7e06ad1083129a7b1ed874a06b384", checksum(jar, "md5"))
         assertEquals("d770decfcb52324ae4ae324671c0a32817738adeb845afdae2c2d0680eea126b", checksum(jar, "SHA256"))
         assertEquals(
-            "0abe1470c9d12d2fe744085b85f4044f16a9920c3fc160ff88e0c412f545ec5202feea246ca40536c2af56556dbf4a211f43829ee1e2949f5cbc63131e0e3b46",
+            "0abe1470c9d12d2fe744085b85f4044f16a9920c3fc160ff88e0c412f545ec52" +
+                "02feea246ca40536c2af56556dbf4a211f43829ee1e2949f5cbc63131e0e3b46",
             checksum(jar, "sha512"),
         )
         val exception = assertFailsWith<IllegalStateException> { checksum(jar, "sha1") }

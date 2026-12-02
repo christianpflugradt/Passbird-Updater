@@ -1,6 +1,5 @@
 package de.pflugradts.passbirdupdater
 
-import de.pflugradts.passbirdupdater.main as updaterMain
 import java.io.InputStream
 import java.net.URL
 import java.net.URLConnection
@@ -9,6 +8,7 @@ import java.nio.file.Files
 import java.nio.file.Path
 import java.nio.file.StandardOpenOption.APPEND
 import java.nio.file.StandardOpenOption.CREATE
+import de.pflugradts.passbirdupdater.main as updaterMain
 
 /** Subprocess entry point that runs the updater with only local response fixtures. */
 object OfflineUpdater {
@@ -27,14 +27,18 @@ object OfflineUpdater {
             DOWNLOAD_URL to "download.jar",
         )
         URL.setURLStreamHandlerFactory { protocol ->
-            if (protocol == "file" || protocol == "jar") null else object : URLStreamHandler() {
-                override fun openConnection(url: URL) = object : URLConnection(url) {
-                    override fun connect() = Unit
+            if (protocol == "file" || protocol == "jar") {
+                null
+            } else {
+                object : URLStreamHandler() {
+                    override fun openConnection(url: URL) = object : URLConnection(url) {
+                        override fun connect() = Unit
 
-                    override fun getInputStream(): InputStream {
-                        Files.writeString(fixtures.resolve("requests.log"), "$url\n", CREATE, APPEND)
-                        val fixture = responses[url.toExternalForm()] ?: error("Unexpected request: $url")
-                        return Files.newInputStream(fixtures.resolve(fixture))
+                        override fun getInputStream(): InputStream {
+                            Files.writeString(fixtures.resolve("requests.log"), "$url\n", CREATE, APPEND)
+                            val fixture = responses[url.toExternalForm()] ?: error("Unexpected request: $url")
+                            return Files.newInputStream(fixtures.resolve(fixture))
+                        }
                     }
                 }
             }
