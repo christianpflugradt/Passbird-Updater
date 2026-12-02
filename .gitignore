@@ -2,6 +2,7 @@
 *.iml
 .git/*
 .gradle/*
+gradlew.bat
 build/*
 out/*
 .ruff_cache/
