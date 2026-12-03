@@ -12,6 +12,7 @@ jobs:
       id-token: write
     uses: christianpflugradt/repository-catalog/.github/workflows/ci-check.yml@e59a1279cbc7d19a8c742869c5dca519a3c72c8e # updates/workflows/ci
     with:
+      cache-gradle: true
       env: |
         GRADLE_OPTS=-Dorg.gradle.daemon=false
     secrets:
