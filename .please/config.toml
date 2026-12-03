@@ -51,7 +51,7 @@ ref = "a3f306e723bfddc0cb3b9e16cf97142c7f9d7a7e"
 [[imports]]
 git = "https://github.com/christianpflugradt/repository-catalog.git"
 path = "rulesets/kotlin"
-ref = "71bef79f803dbc7d50c8a256fedeb35e01968f2a"
+ref = "c75ffbdbe5180fd9586a21862e4e240c572a9d15"
 
 [[imports]]
 git = "https://github.com/christianpflugradt/repository-catalog.git"
