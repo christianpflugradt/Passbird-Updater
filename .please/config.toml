@@ -1,8 +1,5 @@
 project = "Passbird Updater"
 
-[publish]
-auth = "github-oidc"
-
 [execution_points]
 custom = ["release"]
 
