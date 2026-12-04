@@ -1,5 +1,7 @@
 project = "Passbird Updater"
 
+[publish]
+
 [execution_points]
 custom = ["release"]
 
