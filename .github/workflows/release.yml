@@ -53,6 +53,9 @@ jobs:
         os: [ubuntu-24.04]
     runs-on: ${{ matrix.os }}
     timeout-minutes: 30
+    permissions:
+      contents: read
+      id-token: write
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
@@ -69,6 +72,8 @@ jobs:
         run: ./gradlew jar
       - name: Verify the candidate at the release point
         uses: christianpflugradt/repository-catalog/actions/release/governance@8d680ffc1fb8322e04d5acb80dd3f4afe1628e62 # updates/actions/release
+        with:
+          gateway-url: ${{ secrets.GATEWAY_URL }}
       - name: Record release candidate evidence
         uses: christianpflugradt/repository-catalog/actions/release/evidence@8d680ffc1fb8322e04d5acb80dd3f4afe1628e62 # updates/actions/release
         with:
