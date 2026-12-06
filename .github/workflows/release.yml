@@ -66,7 +66,7 @@ jobs:
         with:
           install_args: python java github:please-behave/cli
           experimental: true
-          version: 2026.11.14
+          version: 2026.11.15
       - uses: gradle/actions/setup-gradle@8da46b539cd8fe6ab27ca75128919a18d757604c # v6
       - name: Build the release candidate jar
         run: ./gradlew jar
@@ -103,7 +103,7 @@ jobs:
         with:
           install_args: python node
           experimental: true
-          version: 2026.11.14
+          version: 2026.11.15
       - name: Verify release candidate evidence
         uses: christianpflugradt/repository-catalog/actions/release/evidence@8d680ffc1fb8322e04d5acb80dd3f4afe1628e62 # updates/actions/release
         with:
