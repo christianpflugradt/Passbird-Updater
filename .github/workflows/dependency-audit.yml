@@ -88,12 +88,12 @@ jobs:
           NVD_API_KEY: ${{ secrets.NVD_API_KEY }}
         run: ./gradlew --no-configuration-cache dependencyCheckAnalyze --stacktrace
       - name: Audit the Dependency-Check report
-        uses: christianpflugradt/repository-catalog/actions/dependency-audit/owasp@17ac1df5666acca60b8d66f5e73e35f5d73cb6e8 # updates/actions/dependency-audit
+        uses: christianpflugradt/repository-catalog/actions/dependency-audit/owasp@fe6bcbe9515ad9afbd5c8c699db6af42e15cd7e1 # updates/actions/dependency-audit
         with:
           report: build/reports/dependency-check/dependency-check-report.json
       - name: Report the findings
         if: ${{ !cancelled() }}
-        uses: christianpflugradt/repository-catalog/actions/dependency-audit/report@17ac1df5666acca60b8d66f5e73e35f5d73cb6e8 # updates/actions/dependency-audit
+        uses: christianpflugradt/repository-catalog/actions/dependency-audit/report@fe6bcbe9515ad9afbd5c8c699db6af42e15cd7e1 # updates/actions/dependency-audit
         with:
           extra-report-paths: build/reports/dependency-check/dependency-check-report.html
           fail-on: ${{ env.AUDIT_FAIL_ON }}
