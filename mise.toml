@@ -39,7 +39,3 @@ run = [
   "basedpyright --warnings",
   "git ls-files -z --cached --others --exclude-standard '*.sh' | xargs -0 -r shellcheck --rcfile=.shellcheckrc --",
 ]
-
-[tasks.build]
-description = "Build the updater jar"
-run = "./gradlew jar"
