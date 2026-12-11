@@ -1,8 +1,8 @@
 purpose: Verify that the built updater jar starts.
 problem: >-
-  Unit tests run against classes, not against the packaged jar. A jar that
-  compiles but does not start would only be noticed by users.
-value: The shipped artifact is known to start before it is pushed or released.
+  A jar that compiles but does not start would only be noticed by users. The
+  tests start the packaged jar too, but they do not run at release.
+value: The shipped artifact is known to start before it is released.
 conditions:
   - statement: >-
       The jar is built with ./gradlew jar and started without arguments. It
@@ -16,4 +16,7 @@ out_of_scope:
   - description: Comparing the jar checksum with the released asset.
 limitations:
   - Only the start and the missing-directory error path are checked.
-placement: Local, because the jar exists only in this repository.
+placement: >-
+  Local, because the jar exists only in this repository. It does not run at
+  pre-push, where the tests already start the packaged jar with the same
+  assertion.
