@@ -25,6 +25,6 @@ ignore = [
 # XML inputs come from local Gradle reports.
 ".github/scripts/write_*.py" = ["BLE001", "S314"]
 # The hook reports unexpected errors at the entry point.
-".please/checks/jar-smoke/smoke.py" = ["BLE001"]
+".please/rules/checks/jar-smoke/smoke.py" = ["BLE001"]
 # The hook reports unexpected errors at the entry point.
-".please/checks/python-tests/run.py" = ["BLE001"]
+".please/rules/checks/python-tests/run.py" = ["BLE001"]
