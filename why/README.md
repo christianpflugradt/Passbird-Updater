@@ -41,3 +41,5 @@ References point from the more volatile artifact to the more stable one:
 - a decision names only the decisions it supersedes.
 
 IDs are permanent and never reused. Decisions stay authoritative unless a newer decision supersedes them. Requirements stay authoritative unless marked `obsolete: true`.
+
+Tests cite the requirements they verify as `// @verifies REQ-0001`.
