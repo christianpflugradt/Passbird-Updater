@@ -29,8 +29,8 @@ style:
   # Formatting belongs to ktlint; the rule disagrees with the layout that ktlint accepts.
   SpacingAfterPackageAndImports:
     active: false
-  # Same reason as SpacingAfterPackageAndImports.
-  MultilineRawStringIndentation:
+  # Closely related types share a file.
+  OneTopLevelClassOrObjectPerFile:
     active: false
   # A command line tool prints its output on standard output; a logger would only add a dependency.
   ForbiddenMethodCall:
@@ -46,6 +46,10 @@ style:
   MagicNumber:
     ignoreEnums: true
     ignorePropertyDeclaration: true
+standard-library:
+  # Formatting belongs to ktlint; the rule disagrees with the layout that ktlint accepts.
+  MultilineRawStringIndentation:
+    active: false
 exceptions:
   TooGenericExceptionCaught:
     # The main function reports every failure of a run to the user, so it has to catch Exception.
