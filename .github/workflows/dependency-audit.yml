@@ -35,7 +35,7 @@ jobs:
         with:
           install_args: java python
           experimental: true
-          version: 2026.12.12
+          version: 2026.12.13
       - uses: gradle/actions/setup-gradle@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6
       - id: month
         name: Determine current month
