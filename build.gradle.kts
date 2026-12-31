@@ -76,8 +76,8 @@ dependencyCheck {
             enabled.set(false)
         }
         assemblyEnabled = false
-        nodeEnabled = false
-        nodeAuditEnabled = false
+        nodePackage.enabled = false
+        nodeAudit.enabled = false
         retirejs.enabled = false
     }
     data {
